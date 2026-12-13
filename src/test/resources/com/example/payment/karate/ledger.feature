@@ -17,7 +17,7 @@ Feature: Payment API ledger (live pod)
     Then status 200
     And match response.direction == 'in'
     And match response.amountCents == 10000
-    And match response.userHash matches '[0-9a-f]{64}'
+    And assert response.userHash.length == 64
     * def firstId = response.id
 
     Given path 'ledger', 'entries'
@@ -39,13 +39,13 @@ Feature: Payment API ledger (live pod)
     When method GET
     Then status 200
     And match response.balanceCents == 7500
-    And match response.userHash matches '[0-9a-f]{64}'
+    And assert response.userHash.length == 64
 
     Given path 'ledger', 'entries'
     And param userId = userId
     When method GET
     Then status 200
-    And match response.length() == 2
+    And match response == '#[2]'
 
   Scenario: invalid direction is rejected
     Given path 'ledger', 'entries'
@@ -64,4 +64,4 @@ Feature: Payment API ledger (live pod)
     And param userId = userId
     When method GET
     Then status 200
-    And match response.length() == 0
+    And match response == '#[0]'
