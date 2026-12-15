@@ -24,10 +24,11 @@ Feature: Payment API probe contract (live pod)
     Then status 200
     And match response contains 'pong from '
 
-  Scenario: unknown path is a 404
+  Scenario: unknown path is denied by default (401, fail-closed)
     Given path 'nope'
     When method GET
-    Then status 404
+    Then status 401
+    And match response.error == 'unauthorized'
 
   Scenario: Actuator health is UP
     Given path 'actuator', 'health'

@@ -17,8 +17,11 @@ então o caminho validado é túnel SSH para o NodePort 30082 da payment-api:
 # terminal 1: túnel para o pod em execução
 ssh -p 8022 -fN -L 8082:127.0.0.1:30082 u0_a260@galaxy-a50
 
-# terminal 2: testes contra esse pod
+# terminal 2: testes contra esse pod (a chave crua fica só no seu shell —
+# a aplicação guarda apenas o SHA-256 dela; nunca commitar a chave)
+export PAYMENT_API_KEY=<chave-fornecida-pelo-operador>
 mvn test -DbaseUrl=http://localhost:8082
+# equivalente: mvn test -DapiKey=<chave> -DbaseUrl=http://localhost:8082
 ```
 
 Outras formas de apontar a URL (mesma precedência):
@@ -26,6 +29,19 @@ Outras formas de apontar a URL (mesma precedência):
 1. `mvn test -DbaseUrl=http://...`
 2. variável de ambiente `KARATE_BASE_URL`
 3. default `http://localhost:8080` (app local / port-forward)
+
+A chave de API dos endpoints `/ledger/**` resolve por `-DapiKey=...` ou
+pela variável `PAYMENT_API_KEY`; sem ela (ou com chave errada) os cenários
+esperam HTTP 401 — evidência cobrindo a autenticação da API.
+
+Validação executada contra o pod vivo no A50 (2026-12-15, via túnel SSH
+para o NodePort 30082): **11/11 cenários verdes** (7 de `ping.feature` +
+4 de `ledger.feature`), já com a imagem com Spring Security, MariaDB em
+least-privilege (`SELECT, INSERT`) e Redis exigindo AUTH. Detalhe de
+Karate: o header do `Background` valeria só para a primeira requisição
+do cenário, por isso o `ledger.feature` usa `configure headers` para
+aplicar a chave em todas — e o caminho desconhecido passou a esperar
+401 (deny-by-default fail-closed), não mais 404.
 
 ## Notas
 

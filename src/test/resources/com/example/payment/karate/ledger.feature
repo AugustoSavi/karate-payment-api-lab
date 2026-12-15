@@ -2,6 +2,10 @@ Feature: Payment API ledger (live pod)
 
   Background:
     * url baseUrl
+    # `header` valeria só para a 1ª requisição do cenário; `configure
+    # headers` aplica a chave em todas (menos quando o cenário abaixo a
+    # sobrescreve explicitamente para testar o 401).
+    * configure headers = { 'X-API-Key': '#(apiKey)' }
     # Unique user/keys per run: scenarios are safe to re-run against the
     # same live pod/database (no collisions, balance is per-user).
     * def uuid = function(){ return java.util.UUID.randomUUID().toString() }
@@ -46,6 +50,20 @@ Feature: Payment API ledger (live pod)
     When method GET
     Then status 200
     And match response == '#[2]'
+
+  Scenario: missing or wrong API key is rejected
+    # Sem a chave: zera os headers default do Background nesta requisição.
+    * configure headers = {}
+    Given path 'ledger', 'balance'
+    And param userId = userId
+    When method GET
+    Then status 401
+
+    * configure headers = { 'X-API-Key': 'not-the-live-api-key' }
+    Given path 'ledger', 'balance'
+    And param userId = userId
+    When method GET
+    Then status 401
 
   Scenario: invalid direction is rejected
     Given path 'ledger', 'entries'
